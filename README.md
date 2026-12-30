@@ -13,15 +13,21 @@ This repository holds the downloads and this page. The source code is not publis
   folder, and are filled in when a request is sent. Agents, logs and exports show them as `{{name}}`. A request that carries a secret only
   leaves for hosts you allowed for that collection.
 - **Collections are plain files.** A folder is a collection, a request is one `.req.json` file. They work with git and any text editor.
-- **Requests.** HTTP with params, headers, raw, form, multipart, binary and GraphQL bodies; Bearer, Basic, API key and OAuth 2; WebSockets and
-  server-sent events; captures, assertions and runs of a whole folder, also from the command line.
-- **Import and export.** OpenAPI 3 / Swagger 2, Postman, Insomnia, HAR, Bruno, `.http` files and cURL. Export for Postman, copy as code.
+- **Requests.** HTTP with params, path variables (`/users/:id`), headers, raw, form, multipart, binary and GraphQL bodies; Bearer, Basic, API key
+  and OAuth 2; WebSockets and server-sent events; captures, assertions and runs of a whole folder, also from the command line. Responses can be
+  kept as named examples, with secrets saved as names.
+- **Secrets from a command.** A secret can come from a program of yours, for example a script that asks your company's login for a token. See
+  "Hooks and commands" below.
+- **Hooks.** A small JavaScript before a request or after its response: sign it, set a header, log in first, try once more after a 401.
+- **Import and export.** OpenAPI 3 / Swagger 2, Postman, Insomnia, HAR, Bruno, `.http` files and cURL. Export for Postman, copy as code. A Postman
+  collection keeps its order, descriptions, path variables and saved responses.
 - **Monitor.** A log of every request with who sent it, status and time; latency charts, dashboards made from response values, checks on a
   schedule, reports as CSV, Markdown or HTML.
 - **MCP in both directions.** The app is an MCP server that other agents can use, and its own AI chat can use external MCP servers.
   Read, Write, Send and Delete are each set to Allow, Ask or Deny.
 - **AI chat.** Works with a provider of your own that speaks the OpenAI API (address, model, key). Its changes wait for your review.
 - **Split panels.** Work side by side in several panels, each with its own project and environment. See "Panels" below.
+- **Profiles.** Keep work and private projects apart, each in a window of its own. See "Profiles" below.
 
 ## Download and first start
 
@@ -97,6 +103,37 @@ In a narrow panel the buttons of a request are in its "..." menu, and tabs witho
 | Ctrl+K, Ctrl+Shift+P | Find a request or a command, commands only |
 | Ctrl+/ | List of all shortcuts |
 
+## Hooks and commands
+
+**A secret from a command.** In the settings of a collection a secret variable can have the source "Command": a program that prints the value. It
+runs when a request needs the value, without a shell, and the value is kept in memory for the time you set. An agent cannot change,
+test or read a command.
+
+**Hooks.** The tab "Hooks" of a request, a folder or a collection holds two scripts in JavaScript: "Before request" may change the request,
+"After response" reads the answer. A script can read variables, set headers, print with `console.log`, send another saved request of the same
+collection (`send`), keep a value as a secret (`vars.set`), fetch a secret again (`vars.refresh`) and send the request once more (`retry`).
+It reaches no file, no program and no server of its own.
+
+- A script that you did not write in the app (it came with a file, or an agent wrote it) waits under "Approvals" until you read and approved
+  exactly its text. Until then nothing is sent that would run it.
+- The first time a script wants to keep a value, that waits for your yes too.
+- The tab "Hooks" of a response shows what each script did. An agent sees this only for scripts that touched no secret and sent nothing.
+- In a run on a schedule or from the command line a script can send only requests that are part of the approved run. Exit code 3 means that
+  something waits for you.
+- Scripts of an imported Postman collection are kept as notes beside the request, "Imported script, not run". They never run.
+
+## Profiles
+
+A profile has its own collections, settings, secrets, request log, chats and MCP server, and a window of its own. Several can be open at once. What you had before
+is the profile "Default". Make another one in Settings > Profiles; then the name at the left of the header shows whose window it is and opens the others.
+
+- `ReqStudio.exe --profile "Work"` opens a certain profile. Settings > Profiles can put a shortcut for it on your desktop.
+- Each profile has its own MCP port and token. An agent that should work in two profiles needs both servers; "Client setup" gives them different names.
+- An update is installed only when no other window of the app is open.
+- Deleting a profile deletes its data folder, not its collections.
+
+Profiles keep your work apart. They are not a security boundary: all profiles of this Windows user are protected by the same Windows account.
+
 ## Where your data is
 
 The app was called Req Studio before, and its folders kept that name:
@@ -105,9 +142,10 @@ The app was called Req Studio before, and its folders kept that name:
 | --- | --- |
 | `%USERPROFILE%\Documents\ReqStudio` | Your collections, unless you open another folder |
 | `%APPDATA%\ReqStudio` | Settings, secrets (encrypted for your Windows user), request log, chats |
+| `Documents\ReqStudio-profiles` and `%APPDATA%\ReqStudio-profiles` | The same for other profiles, if you made any |
 
 Secrets cannot be read by another Windows user or on another computer, so a copy of the folder does not carry them over. To remove the app, delete the exe
-and, if you want, these two folders.
+and, if you want, these folders.
 
 Apart from the update check, the app connects only to what you set up: the servers of your requests, your AI provider, your MCP servers.
 The AI chat sends your messages, and what its tools read, to your AI provider, with known secret values replaced by `{{name}}`.
@@ -129,16 +167,22 @@ activity" lists what agents did.
 An agent works in the project that is open. With several projects open each call has to name one in the argument `project`, and when panels of that project show
 different environments also the `environment`. A call that does not is refused with the names to choose from; nothing is sent. An agent cannot switch a panel.
 
+An agent can write many requests in one call or import a whole collection from text. One question shows the whole batch, and it is written as a whole or not at all.
+
 ## Known limitations
 
 - Windows x64 only. The exe is not signed.
 - Updates are not signed either: they are as trustworthy as the GitHub account they come from (see "Updates").
 - The app does not notice when other users of the computer can write to its folder. Put the exe in a folder only you can write to.
-- No scripts before or after a request, no gRPC, no mock server. Scripts of imported collections are left out, and the import says so.
+- No gRPC, no mock server. Scripts of imported Postman collections are kept as notes and do not run; the hooks of this app use their own small API.
+- A hook you approved can read every variable of its request. A script that compares a secret with something an agent can write may tell the
+  agent about it through what happens next: whether the request went out, how long it took, what the server answers.
+- A saved request whose URL has a segment that really starts with a colon (`/:name`) now needs a value for it, or the colon written as `%3A`.
 - A panel needs 400 x 260 pixels. Only request tabs can be moved to another panel, not settings, runs or WebSockets.
 - Scheduled checks run only while the app is open and shows their project.
 - A program that runs as your Windows user can read what the app stores.
 - A secret that a server hashes, encrypts or sends back in pieces is not recognised in the response.
+- A command that gives a secret runs with your rights. When it runs a script of your project, that script is checked for changes, the files beside it are not.
 - A token in a response body is visible to agents and in the log unless a capture takes it.
 - A value typed straight into a request is part of its file. Use a secret variable for passwords and keys.
 - Renaming or moving a collection folder outside the app loses its secrets, allowed hosts and permissions.
