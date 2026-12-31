@@ -11,7 +11,8 @@ This repository holds the downloads and this page. The source code is not publis
 
 - **Secrets stay in the app.** An environment belongs to a collection. Secret values are stored encrypted, outside the collection
   folder, and are filled in when a request is sent. Agents, logs and exports show them as `{{name}}`. A request that carries a secret only
-  leaves for hosts you allowed for that collection.
+  leaves for hosts you allowed for that collection. Values taken from a response (captures) are secrets too, except those that agents can read anyway or that are too short
+  to hide (under 4 characters).
 - **Collections are plain files.** A folder is a collection, a request is one `.req.json` file. They work with git and any text editor.
 - **Requests.** HTTP with params, path variables (`/users/:id`), headers, raw, form, multipart, binary and GraphQL bodies; Bearer, Basic, API key
   and OAuth 2; WebSockets and server-sent events; captures, assertions and runs of a whole folder, also from the command line. Responses can be
@@ -23,9 +24,10 @@ This repository holds the downloads and this page. The source code is not publis
   collection keeps its order, descriptions, path variables and saved responses.
 - **Monitor.** A log of every request with who sent it, status and time; latency charts, dashboards made from response values, checks on a
   schedule, reports as CSV, Markdown or HTML.
-- **MCP in both directions.** The app is an MCP server that other agents can use, and its own AI chat can use external MCP servers.
+- **MCP in both directions.** The app is an MCP server with 40 tools that other agents can use, and its own AI chat can use external MCP servers.
   Read, Write, Send and Delete are each set to Allow, Ask or Deny.
-- **AI chat.** Works with a provider of your own that speaks the OpenAI API (address, model, key). Its changes wait for your review.
+- **Agent approvals.** You decide whether agents are stopped for your yes. See "What agents may do without asking" below.
+- **AI chat.** Works with a provider of your own that speaks the OpenAI API (address, model, key). Its changes are applied at once, or wait for your review if you turn that on.
 - **Split panels.** Work side by side in several panels, each with its own project and environment. See "Panels" below.
 - **Profiles.** Keep work and private projects apart, each in a window of its own. See "Profiles" below.
 
@@ -114,10 +116,12 @@ test or read a command.
 collection (`send`), keep a value as a secret (`vars.set`), fetch a secret again (`vars.refresh`) and send the request once more (`retry`).
 It reaches no file, no program and no server of its own.
 
-- A script that you did not write in the app (it came with a file, or an agent wrote it) waits under "Approvals" until you read and approved
-  exactly its text. Until then nothing is sent that would run it.
-- The first time a script wants to keep a value, that waits for your yes too.
-- The tab "Hooks" of a response shows what each script did. An agent sees this only for scripts that touched no secret and sent nothing.
+- A script that came with a file (a copied folder, git, another editor) waits under "Approvals" until you read and approved exactly its text. Until then nothing is sent that would run it.
+- A script an agent wrote with the tools of the app runs without your review, and scripts may keep values in variables. Set "Hook scripts" and "Variables of hooks" in Settings > Agent approvals to Ask if you want to read and confirm each first.
+  A script can transform a secret so that masking no longer recognises it in an answer; choose Ask if agents you do not fully trust write hooks.
+- The tab "Hooks" of a response shows what each script did. An agent sees this only for scripts that touched no secret and sent nothing,
+  or where you turned on "Show output to agents (secrets masked)" below the script. A script can change a secret so that it is not recognised: turn
+  this on only for scripts you have read. It ends when the script changes.
 - In a run on a schedule or from the command line a script can send only requests that are part of the approved run. Exit code 3 means that
   something waits for you.
 - Scripts of an imported Postman collection are kept as notes beside the request, "Imported script, not run". They never run.
@@ -161,13 +165,49 @@ The AI chat sends your messages, and what its tools read, to your AI provider, w
    ```
 
 The token gives access to the tools: treat it like a password. "Regenerate" makes the old one useless. DntRequest has to be running while an agent uses it.
-At first Read and Send are on Allow, Write on Ask and Delete on Deny. Each environment also says who may send with it. Monitor > "Agent
+At first all four groups are on Allow; a delete goes to the trash. Each environment also says who may send with it: agents may, unless it is a production environment. Monitor > "Agent
 activity" lists what agents did.
 
-An agent works in the project that is open. With several projects open each call has to name one in the argument `project`, and when panels of that project show
-different environments also the `environment`. A call that does not is refused with the names to choose from; nothing is sent. An agent cannot switch a panel.
+### What agents may do without asking
 
-An agent can write many requests in one call or import a whole collection from text. One question shows the whole batch, and it is written as a whole or not at all.
+Settings > Agent approvals has a switch, Allow or Ask, for each of these: captures, variables of hooks, panels and scheduled checks, runs from the command line, another value of a secret, another server for a saved request, and hook scripts.
+At first all are on Allow. What happens that way is listed under "Approvals" as "Allowed by setting" for a day, and "Revoke" makes it wait for you.
+
+- **Relaxed** is the default, also after an update from 0.4.0 or older.
+- **Strict** is how 0.4.0 worked: all switches on Ask, writes of MCP agents ask, deletes are refused, and changes of the chat wait for "Apply".
+
+Sending is set apart from this, for each environment: to be asked before an MCP agent sends, set "MCP agents" to Ask in the collection settings.
+
+Neither changes this: a secret goes only to hosts you allowed, agents never see its value, production environments refuse MCP agents and schedules until you allow them, and no agent can change a setting or approve anything.
+An agent is always stopped when it moves a request to a server whose certificate is not checked, deletes an environment, or renames a production environment.
+
+### Questions
+
+A question stays open for 60 seconds. "Allow for this session" answers all further ones about writing (or deleting) in that project until you close the app; Settings > MCP takes it back.
+When you were not there, the question is under "Approvals": "Allow next time" lets the agent do exactly that once, within a day.
+
+An agent that writes out the value of a secret is refused. After five times it can only read; one is forgiven every 10 minutes, but none with a value under 8 characters, and "Unlock agent tools" in Settings > MCP ends it at once.
+
+An agent works in the project that is open. With several projects open each call has to name one in the argument `project`, and when panels of that project show
+different environments also the `environment`. A call that does not is refused with the names to choose from; nothing is sent. Only the list of the open projects needs no name. An agent cannot switch a panel.
+
+An agent can write many requests or up to 100 variables in one call, or import a whole collection from text or from a file in a collection folder. It can also bring a collection up to date from a newer OpenAPI file. One question shows the whole batch, and it is written as a whole or not at all.
+It can also import a Postman environment into a collection you have; every value becomes a secret.
+
+What else an agent can do with your project:
+
+- Folders: set a color (Red, Yellow, Green, Blue, Purple, Pink), put requests and folders in order, bring things back from the trash, also examples, panels and checks an agent deleted.
+- Requests: search a text in all of them and in the names of folders, copy one. A copy has none of the switches only you may set, and its hooks wait for your approval when "Hook scripts" is on Ask. A search never finds a part of a secret.
+- Response examples: write one, keep a logged answer as one, rename it.
+- Dashboard: write and rename panels, refresh one. A panel that waits for your approval ("Panels and checks" on Ask) does nothing until you give it; an agent cannot.
+- Log: read rows with headers and bodies, without credentials, and count requests over time. Rows of other projects are not shown.
+
+An agent can also make, copy and rename environments, remove variables, and make scheduled checks, which stay paused until you approve them when "Panels and checks" is on Ask. It can delete examples, panels and checks (to the trash) and environments when you let it delete. The app
+asks you each time before an environment is deleted or a production environment is renamed. Another name or another default follows "Another server", removing a secret "New value of a secret", under "Agent approvals". A copied environment has the names of the secrets, not their values. Only you can approve a check, change who may send
+or which hosts are allowed, and delete a production environment.
+
+An agent cannot send a secret to a server whose certificate is not checked. For a test server of your own you can allow it: collection settings,
+allowed hosts, "Agents may send secrets here without a certificate check".
 
 ## Known limitations
 
@@ -183,6 +223,7 @@ An agent can write many requests in one call or import a whole collection from t
 - A program that runs as your Windows user can read what the app stores.
 - A secret that a server hashes, encrypts or sends back in pieces is not recognised in the response.
 - A command that gives a secret runs with your rights. When it runs a script of your project, that script is checked for changes, the files beside it are not.
+- Do not keep a short value, such as a PIN of 4 digits, as a secret an agent works with: it can be found with a few guesses, before the tools are locked.
 - A token in a response body is visible to agents and in the log unless a capture takes it.
 - A value typed straight into a request is part of its file. Use a secret variable for passwords and keys.
 - Renaming or moving a collection folder outside the app loses its secrets, allowed hosts and permissions.
