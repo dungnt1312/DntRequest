@@ -256,7 +256,7 @@ Development happens outside this repository; each update arrives here as one com
 ## Reporting problems
 
 Open an [issue](https://github.com/dungnt1312/DntRequest/issues) with the version (Settings > About), your Windows version, what you did, what you
-expected and what happened. Issues are public: remove tokens, passwords, internal addresses and customer data from texts and screenshots.
+expected and what happened. For a crash or an error attach `app.log` (Settings > About > "Error log"): it holds none of your data. Issues are public: remove tokens, passwords, internal addresses and customer data from texts and screenshots.
 
 ## Licence
 
