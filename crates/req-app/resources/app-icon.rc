@@ -1,0 +1,31 @@
+// Windows resources of ReqStudio.exe. GPUI loads icon resource ID 1 for its window class,
+// so this one icon is the exe icon in Explorer and the window / taskbar / Alt+Tab icon.
+1 ICON "app-icon.ico"
+
+// The name Windows shows for the program: taskbar menu, Task Manager, file properties.
+// The numbers come from Cargo.toml (`build.rs`). The updater of an older version reads FILEVERSION of a downloaded exe
+// and installs it only if it is the version of the release, so an exe without it cannot be an update.
+#define TEXT_OF(value) #value
+#define DOTTED(major, minor, patch) TEXT_OF(major) "." TEXT_OF(minor) "." TEXT_OF(patch)
+1 VERSIONINFO
+FILEVERSION APP_MAJOR, APP_MINOR, APP_PATCH, 0
+PRODUCTVERSION APP_MAJOR, APP_MINOR, APP_PATCH, 0
+FILEOS 0x40004
+FILETYPE 0x1
+{
+  BLOCK "StringFileInfo"
+  {
+    BLOCK "040904b0"
+    {
+      VALUE "FileDescription", "DntRequest"
+      VALUE "FileVersion", DOTTED(APP_MAJOR, APP_MINOR, APP_PATCH)
+      VALUE "ProductName", "DntRequest"
+      VALUE "ProductVersion", DOTTED(APP_MAJOR, APP_MINOR, APP_PATCH)
+      VALUE "OriginalFilename", "ReqStudio.exe"
+    }
+  }
+  BLOCK "VarFileInfo"
+  {
+    VALUE "Translation", 0x409, 1200
+  }
+}

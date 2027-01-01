@@ -1,0 +1,61 @@
+[package]
+name = "req-core"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+anyhow = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "rustls-tls", "gzip", "http2", "system-proxy"] }
+# Requests are sent with the async client, so a cancel really drops the connection.
+tokio = { version = "1", features = ["rt-multi-thread", "time", "sync", "macros"] }
+# WebSocket frames over a connection the HTTP client opened: no TLS or proxy code of its own.
+tokio-tungstenite = { version = "0.26", default-features = false, features = ["handshake"] }
+futures-util = { version = "0.3", default-features = false, features = ["sink"] }
+http-body = "1"
+bytes = "1"
+# AI chat screenshots: decode clipboard/file images, re-encode as small JPEG data URLs.
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "bmp", "webp", "gif"] }
+base64 = "0.22"
+# Random collection ids (name the secret vault).
+getrandom = "0.2"
+# Self-update: verify the downloaded exe against the release .sha256.
+sha2 = "0.10"
+# Scripts of hooks (`hook_engine`): the engine, and the hashes scripts sign with.
+rquickjs = { version = "0.15", default-features = false, features = ["std", "allocator"] }
+hmac = "0.12"
+sha1 = "0.10"
+md-5 = "0.10"
+# Workspace search.
+regex = "1"
+# Long texts are searched for all secrets at once (already there: `regex` uses it).
+aho-corasick = "1"
+# Response bodies are unpacked by hand to know their compressed size (`content_encoding`).
+flate2 = "1"
+# The decoder behind the "brotli" feature of reqwest.
+brotli-decompressor = "6"
+# Response bodies in other charsets than UTF-8.
+encoding_rs = "0.8"
+rusqlite = { version = "0.44.0", features = ["bundled"] }
+# OpenAPI files and Bruno collections written as YAML.
+serde_yaml_ng = "0.10"
+# Password-protected keys of client certificates.
+pkcs8 = { version = "0.10", features = ["encryption", "pem"] }
+# The file of a secrets backup (`secret_backup_file`): key from the password, encryption, and wiping key,
+# password and plain text from memory where the app holds them itself (not in the text field of the dialog).
+argon2 = { version = "0.5", default-features = false, features = ["alloc", "zeroize"] }
+chacha20poly1305 = { version = "0.10", default-features = false, features = ["alloc"] }
+zeroize = "1"
+
+[dev-dependencies]
+# Local HTTP servers for the tests.
+tiny_http = "0.12"
+# Packs the answers of those servers.
+brotli = "9"
+# TLS servers for the certificate tests (the version reqwest already uses).
+# Their certificates, made anew for each run: no key file is ever in the repository.
+rcgen = { version = "0.13", default-features = false, features = ["ring", "pem"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }

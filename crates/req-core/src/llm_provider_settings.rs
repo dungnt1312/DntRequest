@@ -1,0 +1,142 @@
+//! The owner's own LLM provider for the AI chat, OpenAI-compatible (`POST {base_url}/chat/completions`):
+//! OpenAI, OpenRouter, DeepSeek, Groq, a local Ollama / LM Studio, ... Entered in Settings › AI chat
+//! and kept in `%APPDATA%\ReqStudio\llm-settings.json` (JSON in the user's own profile folder,
+//! the key encrypted for the Windows user, see `llm_provider_settings_file`; never sent anywhere
+//! except to that provider). `REQ_STUDIO_LLM_API_KEY` overrides the stored key.
+
+pub use crate::llm_provider_settings_file::{load_llm_settings, save_llm_settings};
+
+/// `Debug` is written by hand so the key can never end up in a log line. Not serializable on
+/// purpose: only `llm_provider_settings_file` decides how the key reaches the disk.
+#[derive(Clone, Default, PartialEq, Eq)]
+pub struct LlmSettings {
+    /// API root up to the version, e.g. `https://api.openai.com/v1` or `http://localhost:11434/v1`.
+    pub base_url: String,
+    /// Model name as the provider spells it (`gpt-4.1-mini`, `deepseek-chat`, `llama3.1`, ...).
+    pub model: String,
+    /// Bearer key; empty for local servers that need none.
+    pub api_key: String,
+}
+
+impl std::fmt::Debug for LlmSettings {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("LlmSettings")
+            .field("base_url", &self.base_url)
+            .field("model", &self.model)
+            .field("api_key", &if self.api_key.is_empty() { "" } else { "<redacted>" })
+            .finish()
+    }
+}
+
+impl LlmSettings {
+    /// A key may only travel over HTTPS, or plain HTTP to this machine (local LLM servers).
+    /// Judged on the endpoint as reqwest parses it, so lax spellings (`http:/host`, `http:\\host`)
+    /// that still mean plain HTTP are caught; anything unparseable is refused.
+    pub fn key_transport_is_safe(&self) -> bool {
+        let Ok(url) = reqwest::Url::parse(&self.endpoint()) else { return false };
+        match url.scheme() {
+            "https" => true,
+            "http" => matches!(url.host_str(), Some("localhost" | "127.0.0.1" | "[::1]")),
+            _ => false,
+        }
+    }
+
+    /// The AI can be used: a model name and an http(s) Base URL with a host (the key may be empty
+    /// for local servers). Gates the chat panel and every "Ask AI" button.
+    pub fn is_configured(&self) -> bool {
+        let url_ok = reqwest::Url::parse(self.base_url.trim()).is_ok_and(|u| matches!(u.scheme(), "http" | "https") && u.host_str().is_some_and(|h| !h.is_empty()));
+        url_ok && !self.model.trim().is_empty()
+    }
+
+    /// `{base_url}/chat/completions`, tolerating a trailing slash or a pasted full endpoint. The
+    /// path is extended on the parsed URL, so a query string (`?api-version=...`) stays after it.
+    pub fn endpoint(&self) -> String {
+        let raw = self.base_url.trim();
+        if let Ok(mut url) = reqwest::Url::parse(raw) {
+            if let Ok(mut segments) = url.path_segments_mut() {
+                segments.pop_if_empty();
+            } else {
+                return plain_endpoint(raw);
+            }
+            let ends_with_endpoint = {
+                let segments: Vec<&str> = url.path_segments().map(|s| s.collect()).unwrap_or_default();
+                segments.ends_with(&["chat", "completions"])
+            };
+            if !ends_with_endpoint {
+                if let Ok(mut segments) = url.path_segments_mut() {
+                    segments.extend(["chat", "completions"]);
+                }
+            }
+            return url.to_string();
+        }
+        plain_endpoint(raw)
+    }
+
+    /// `scheme://host[:port]` of the endpoint, safe to show in errors: never the path, query or
+    /// credentials, which may hold a key pasted into the Base URL.
+    pub fn endpoint_origin(&self) -> String {
+        let Ok(url) = reqwest::Url::parse(self.base_url.trim()) else { return "(invalid Base URL)".to_string() };
+        let Some(host) = url.host_str() else { return "(invalid Base URL)".to_string() };
+        match url.port() {
+            Some(port) => format!("{}://{host}:{port}", url.scheme()),
+            None => format!("{}://{host}", url.scheme()),
+        }
+    }
+
+    /// The key to send: `REQ_STUDIO_LLM_API_KEY` when set, else the stored one.
+    pub fn effective_api_key(&self) -> String {
+        std::env::var("REQ_STUDIO_LLM_API_KEY").ok().filter(|k| !k.trim().is_empty()).unwrap_or_else(|| self.api_key.clone()).trim().to_string()
+    }
+}
+
+/// String fallback for a Base URL that does not parse (it is then refused as unsafe / unconfigured).
+fn plain_endpoint(raw: &str) -> String {
+    let base = raw.trim_end_matches('/');
+    if base.ends_with("/chat/completions") { base.to_string() } else { format!("{base}/chat/completions") }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::LlmSettings;
+
+    fn settings(base_url: &str, model: &str, api_key: &str) -> LlmSettings {
+        LlmSettings { base_url: base_url.into(), model: model.into(), api_key: api_key.into(), ..Default::default() }
+    }
+
+    #[test]
+    fn configured_needs_an_http_url_and_a_model() {
+        assert!(settings("https://api.openai.com/v1", "gpt-4.1-mini", "k").is_configured());
+        // Local servers need no key.
+        assert!(settings("http://localhost:11434/v1", "llama3.1", "").is_configured());
+        assert!(settings("  https://openrouter.ai/api/v1  ", " m ", "").is_configured());
+        assert!(!LlmSettings::default().is_configured());
+        assert!(!settings("https://api.openai.com/v1", "   ", "k").is_configured());
+        assert!(!settings("   ", "m", "k").is_configured());
+        // Not a URL the chat could call.
+        assert!(!settings("api.openai.com/v1", "m", "k").is_configured());
+        assert!(!settings("ftp://example.com/v1", "m", "k").is_configured());
+        assert!(!settings("https://", "m", "k").is_configured());
+    }
+
+    #[test]
+    fn endpoint_appends_the_path_before_any_query() {
+        let ep = |base: &str| settings(base, "m", "").endpoint();
+        assert_eq!(ep("https://api.openai.com/v1"), "https://api.openai.com/v1/chat/completions");
+        assert_eq!(ep("https://api.openai.com/v1/"), "https://api.openai.com/v1/chat/completions");
+        assert_eq!(ep(" https://x.test/v1/chat/completions "), "https://x.test/v1/chat/completions");
+        assert_eq!(ep("https://x.test/openai/deployments/d?api-version=2024-02-01"), "https://x.test/openai/deployments/d/chat/completions?api-version=2024-02-01");
+        assert_eq!(ep("https://x.test/v1/?api-version=1"), "https://x.test/v1/chat/completions?api-version=1");
+        assert_eq!(ep("https://x.test/v1/chat/completions?api-version=1"), "https://x.test/v1/chat/completions?api-version=1");
+        assert_eq!(ep("http://localhost:11434"), "http://localhost:11434/chat/completions");
+        assert!(settings("https://x.test/d?api-version=1", "m", "k").key_transport_is_safe());
+        assert!(!settings("http://evil.test/d?x=1", "m", "k").key_transport_is_safe());
+    }
+
+    #[test]
+    fn endpoint_origin_hides_path_query_and_credentials() {
+        let origin = |base: &str| settings(base, "m", "").endpoint_origin();
+        assert_eq!(origin("https://user:secret@api.x.test/v1?key=abc"), "https://api.x.test");
+        assert_eq!(origin("http://localhost:11434/v1"), "http://localhost:11434");
+        assert!(!origin("not a url").contains("not a url"));
+    }
+}

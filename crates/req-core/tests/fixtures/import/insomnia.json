@@ -1,0 +1,12 @@
+{"_type":"export","__export_format":4,"resources":[
+{"_id":"wrk_1","_type":"workspace","parentId":null,"name":"Shop: API"},
+{"_id":"fld_1","_type":"request_group","parentId":"wrk_1","name":"../../escape","environment":{"region":"eu"},"metaSortKey":-2},
+{"_id":"req_1","_type":"request","parentId":"fld_1","name":"List","method":"get","url":"{{ _.base_url }}/items?x=1","parameters":[{"name":"page","value":"{{ _.paging.first }}"},{"name":"off","value":"1","disabled":true}],"headers":[{"name":"X-Api-Key","value":"insomnia-key-1"}],"authentication":{"type":"bearer","token":"insomnia-token-1"},"preRequestScript":"alert(1)"},
+{"_id":"req_2","_type":"request","parentId":"wrk_1","name":"Upload","method":"POST","url":"{{ base_url }}/up","body":{"mimeType":"multipart/form-data","params":[{"name":"note","value":"hi"},{"name":"file","type":"file","fileName":"C:\\private\\a.png"}]},"authentication":{"type":"oauth2"}},
+{"_id":"req_3","_type":"request","parentId":"wrk_1","name":"Tagged","method":"POST","url":"http://a.test/{% uuid 'v4' %}","body":{"mimeType":"application/json","text":"{\"a\":1}"},"authentication":{}},
+{"_id":"ws_1","_type":"websocket_request","parentId":"wrk_1","name":"Live"},
+{"_id":"loop_a","_type":"request_group","parentId":"loop_b","name":"a"},
+{"_id":"loop_b","_type":"request_group","parentId":"loop_a","name":"b"},
+{"_id":"env_1","_type":"environment","parentId":"wrk_1","name":"Base Environment","data":{"base_url":"http://a.test","paging":{"first":1}}},
+{"_id":"env_2","_type":"environment","parentId":"env_1","name":"Prod","data":{"base_url":"https://prod.test","api_token":"insomnia-env-token"}}
+]}

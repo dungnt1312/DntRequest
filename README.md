@@ -5,7 +5,8 @@ of your environments. It is a native program: no account, no cloud, one exe.
 
 **This is a pre-release for testing.** Things may change or break between versions. Keep a copy of collections you care about.
 
-This repository holds the downloads and this page. The source code is not published.
+It is open source under the [MIT licence](LICENSE). This page describes the source in this repository; a download can be a little older, its release
+notes say what it has. How to compile it: "Building from source" below.
 
 ## What it does
 
@@ -148,8 +149,10 @@ The app was called Req Studio before, and its folders kept that name:
 | `%APPDATA%\ReqStudio` | Settings, secrets (encrypted for your Windows user), request log, chats |
 | `Documents\ReqStudio-profiles` and `%APPDATA%\ReqStudio-profiles` | The same for other profiles, if you made any |
 
-Secrets cannot be read by another Windows user or on another computer, so a copy of the folder does not carry them over. To remove the app, delete the exe
-and, if you want, these folders.
+Secrets cannot be read by another Windows user or on another computer, so a copy of the folder does not carry them over. To move them, or before you install
+Windows again, use Settings > Storage > "Back up secrets": it writes the secrets of the open project into one file with a password of your choice. On the other
+computer copy the folders of your collections, open the project there and choose "Restore secrets". Approvals, cookies, client certificates, MCP connections and the
+AI key are not in the file, and without the password nobody can open it. To remove the app, delete the exe and, if you want, these folders.
 
 Apart from the update check, the app connects only to what you set up: the servers of your requests, your AI provider, your MCP servers.
 The AI chat sends your messages, and what its tools read, to your AI provider, with known secret values replaced by `{{name}}`.
@@ -226,7 +229,29 @@ Access, Allowed hosts, "Agents need a valid certificate" off.
 - Do not keep a short value, such as a PIN of 4 digits, as a secret an agent works with: it can be found with a few guesses, before the tools are locked.
 - A token in a response body is visible to agents and in the log unless a capture takes it.
 - A value typed straight into a request is part of its file. Use a secret variable for passwords and keys.
-- Renaming or moving a collection folder outside the app loses its secrets, allowed hosts and permissions.
+- Renaming or moving a collection folder outside the app loses its secrets, allowed hosts and permissions. A backup from before does not
+  fit the moved folder on the same computer.
+
+## Building from source
+
+Needs Windows, [Rust](https://rustup.rs) (stable, MSVC toolchain) and the C++ build tools of Visual Studio.
+
+```powershell
+cargo run -p req-app          # the app, debug
+cargo test --workspace
+cargo build -p req-app --release
+```
+
+A debug build has no update source. To try things without touching your own data, name another data folder: `ReqStudio.exe --data-dir <folder>`.
+
+| Path | What |
+| --- | --- |
+| `crates/req-core` | Files, sending, secrets, importers, agent tools, MCP client and server; no interface |
+| `crates/req-app` | The desktop app (GPUI), program file `ReqStudio.exe` |
+| `scripts/e2e` | Checks of the whole app in windows outside the screen |
+| `docs/` | [Every feature in detail](docs/detailed-reference.md), [architecture](docs/system-architecture.md), [code standards](docs/code-standards.md), [changelog](docs/project-changelog.md) |
+
+Development happens outside this repository; each update arrives here as one commit.
 
 ## Reporting problems
 
@@ -235,4 +260,5 @@ expected and what happened. Issues are public: remove tokens, passwords, interna
 
 ## Licence
 
-All rights reserved; free to use for testing. The open source software it contains is listed with its licences in `THIRD-PARTY-NOTICES.txt` in the zip.
+[MIT](LICENSE). The open source software the program contains is listed with its licences in
+[THIRD-PARTY-NOTICES.txt](docs/public-release/THIRD-PARTY-NOTICES.txt), also in the zip. The icons are from [Lucide](https://lucide.dev) (ISC).

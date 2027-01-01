@@ -1,0 +1,27 @@
+# Build output
+/target
+/target-*
+
+# Packaged release files
+/dist/
+
+# Caches and logs
+__pycache__/
+*.log
+
+# Local agent working files (plans, reports, agent memory)
+/plans/
+/.claude/
+
+# Secrets must never be committed (defensive: none of these belong in the repo)
+.env*
+llm-settings.json
+*.pfx
+*.pem
+*.key
+
+# OS / editor
+Thumbs.db
+.DS_Store
+.vscode/
+.idea/

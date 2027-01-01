@@ -1,0 +1,38 @@
+[package]
+name = "req-app"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "ReqStudio"
+path = "src/main.rs"
+
+[dependencies]
+req-core = { path = "../req-core" }
+gpui-kit = "0.13"
+# Same crate gpui-kit re-exports; listed only to switch on highlighting in the code editor: JSON, and JavaScript for hooks.
+gpui-component = { version = "0.13", features = ["tree-sitter", "tree-sitter-javascript"] }
+rust-embed = { version = "8", features = ["include-exclude"] }
+anyhow = "1"
+serde_json = "1"
+async-channel = "2"
+# Random token of the local MCP server.
+getrandom = "0.2"
+raw-window-handle = "0.6"
+serde = { version = "1", features = ["derive"] }
+# Local wall-clock times in the Monitor view.
+time = { version = "0.3", features = ["local-offset"] }
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_Networking_WinSock", "Win32_NetworkManagement_IpHelper", "Win32_Security", "Win32_Storage_EnhancedStorage", "Win32_Storage_FileSystem", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_Console", "Win32_System_LibraryLoader", "Win32_System_Threading", "Win32_System_Variant", "Win32_UI_HiDpi", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_UI_Shell_PropertiesSystem", "Win32_UI_WindowsAndMessaging"] }
+
+[dev-dependencies]
+# Views drawn without a window on screen, with real clicks and keys. Its `test` hides Rust's own: name the imports of a test module.
+gpui-kit = { version = "0.13", features = ["test-support"] }
+# Local HTTP servers for the tests.
+tiny_http = "0.12"
+
+[build-dependencies]
+embed-resource = "3"

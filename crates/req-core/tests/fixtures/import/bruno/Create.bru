@@ -1,0 +1,29 @@
+meta {
+  name: Create
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{base}}/users
+  body: json
+  auth: basic
+}
+
+auth:basic {
+  username: me
+  password: bruno-typed-pass
+}
+
+body:json {
+  {
+    "name": "Tom",
+    "nested": {
+      "a": 1
+    }
+  }
+}
+
+tests {
+  test("ok", function() {});
+}

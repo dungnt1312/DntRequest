@@ -1,0 +1,25 @@
+{
+  "openapi": "3.1.0",
+  "info": {"title": "Tree", "version": "1"},
+  "servers": [{"url": "https://tree.example.com"}],
+  "paths": {
+    "/nodes": {"post": {"operationId": "addNode", "requestBody": {"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Node"}}}}}},
+    "/people": {"post": {"operationId": "addPerson", "requestBody": {"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Person"}}}}}},
+    "/loop": {"post": {"operationId": "loop", "requestBody": {"content": {"application/json": {"schema": {"$ref": "#/components/schemas/LoopA"}}}}}},
+    "/wide": {"post": {"operationId": "wide", "requestBody": {"content": {"application/json": {"schema": {"$ref": "#/components/schemas/W0"}}}}}},
+    "/away": {"post": {"operationId": "away", "requestBody": {"content": {"application/json": {"schema": {"$ref": "https://evil.example.com/schema.json#/X"}}}}}}
+  },
+  "components": {"schemas": {
+    "Node": {"type": "object", "properties": {"name": {"type": "string"}, "parent": {"$ref": "#/components/schemas/Node"}, "children": {"type": "array", "items": {"$ref": "#/components/schemas/Node"}}}},
+    "Person": {"type": "object", "properties": {"nick": {"type": ["null", "string"]}, "employer": {"$ref": "#/components/schemas/Company"}}},
+    "Company": {"type": "object", "properties": {"title": {"type": "string"}, "boss": {"$ref": "#/components/schemas/Person"}, "size": {"anyOf": [{"type": "null"}, {"type": "integer", "minimum": 3}]}}},
+    "LoopA": {"$ref": "#/components/schemas/LoopB"},
+    "LoopB": {"$ref": "#/components/schemas/LoopA"},
+    "W0": {"type": "object", "properties": {"a": {"$ref": "#/components/schemas/W1"}, "b": {"$ref": "#/components/schemas/W1"}, "c": {"$ref": "#/components/schemas/W1"}, "d": {"$ref": "#/components/schemas/W1"}}},
+    "W1": {"type": "object", "properties": {"a": {"$ref": "#/components/schemas/W2"}, "b": {"$ref": "#/components/schemas/W2"}, "c": {"$ref": "#/components/schemas/W2"}, "d": {"$ref": "#/components/schemas/W2"}}},
+    "W2": {"type": "object", "properties": {"a": {"$ref": "#/components/schemas/W3"}, "b": {"$ref": "#/components/schemas/W3"}, "c": {"$ref": "#/components/schemas/W3"}, "d": {"$ref": "#/components/schemas/W3"}}},
+    "W3": {"type": "object", "properties": {"a": {"$ref": "#/components/schemas/W4"}, "b": {"$ref": "#/components/schemas/W4"}, "c": {"$ref": "#/components/schemas/W4"}, "d": {"$ref": "#/components/schemas/W4"}}},
+    "W4": {"type": "object", "properties": {"a": {"$ref": "#/components/schemas/W5"}, "b": {"$ref": "#/components/schemas/W5"}, "c": {"$ref": "#/components/schemas/W5"}, "d": {"$ref": "#/components/schemas/W5"}}},
+    "W5": {"type": "object", "properties": {"a": {"type": "string"}, "b": {"type": "string"}, "c": {"type": "string"}, "d": {"type": "string"}}}
+  }}
+}

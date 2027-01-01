@@ -1,0 +1,18 @@
+{
+  "swagger": "2.0",
+  "info": {"title": "Old API", "version": "1"},
+  "host": "old.example.com", "basePath": "/v2", "schemes": ["http", "https"], "consumes": ["application/json"],
+  "securityDefinitions": {"basic": {"type": "basic"}},
+  "security": [{"basic": []}],
+  "paths": {
+    "/users/{id}": {"put": {"tags": ["users"], "operationId": "putUser", "parameters": [
+      {"name": "id", "in": "path", "required": true, "type": "string", "x-example": "u-7"},
+      {"name": "body", "in": "body", "schema": {"$ref": "#/definitions/User"}}
+    ]}},
+    "/upload": {"post": {"consumes": ["multipart/form-data"], "parameters": [
+      {"name": "note", "in": "formData", "required": true, "type": "string", "default": "hi"},
+      {"name": "file", "in": "formData", "required": true, "type": "file"}
+    ]}}
+  },
+  "definitions": {"User": {"type": "object", "properties": {"mail": {"type": "string", "format": "email"}, "active": {"type": "boolean"}}}}
+}
